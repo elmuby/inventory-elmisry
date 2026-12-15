@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block content %}
+<h1 class="h4">Import stock from a spreadsheet</h1>
+<div class="card card-body mb-3">
+  <p>Save your spreadsheet as <strong>CSV</strong> with these column headings in the first row (only <code>serial_number</code>, <code>brand</code>, <code>model</code> and <code>selling_price</code> are required):</p>
+  <pre class="bg-light p-2 small">{{ columns|join(',') }}</pre>
+  <form method="post" enctype="multipart/form-data" class="d-flex gap-2">{{ csrf() }}
+    <input type="file" name="file" accept=".csv,text/csv" class="form-control" required>
+    <button class="btn btn-primary">Import</button>
+  </form>
+</div>
+{% if results %}
+<div class="card card-body">
+  <p class="mb-1"><strong>{{ results.added }}</strong> laptop(s) added.</p>
+  {% if results.errors %}<p class="mb-1 text-danger">{{ results.errors|length }} row(s) skipped:</p>
+  <ul class="small mb-0">{% for e in results.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+</div>
+{% endif %}
+{% endblock %}

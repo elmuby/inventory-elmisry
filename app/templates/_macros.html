@@ -1,0 +1,27 @@
+{% macro status_badge(laptop) -%}
+  {%- set colors = {'in_stock': 'success', 'with_reseller': 'warning', 'sold': 'secondary', 'faulty': 'danger'} -%}
+  <span class="badge text-bg-{{ colors.get(laptop.status, 'light') }}">{{ laptop.status_label }}</span>
+{%- endmacro %}
+
+{% macro checkout_badge(co) -%}
+  {%- if co.status == 'out' and co.is_overdue -%}<span class="badge text-bg-danger">Overdue</span>
+  {%- elif co.status == 'out' -%}<span class="badge text-bg-warning">Out</span>
+  {%- elif co.status == 'sold' -%}<span class="badge text-bg-primary">Sold by reseller</span>
+  {%- else -%}<span class="badge text-bg-success">Returned</span>{%- endif -%}
+{%- endmacro %}
+
+{% macro profit(value) -%}
+  {%- if value is none -%}<span class="text-muted" title="Cost price not recorded">no cost</span>
+  {%- elif value < 0 -%}<span class="text-loss">{{ value|money }}</span>
+  {%- else -%}<span class="text-profit">{{ value|money }}</span>{%- endif -%}
+{%- endmacro %}
+
+{% macro csrf() -%}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{%- endmacro %}
+
+{% macro scan_field(id, placeholder='Scan or type serial number, then Enter', mode='') -%}
+<div class="input-group input-group-lg">
+  <span class="input-group-text"><i class="bi bi-upc-scan"></i></span>
+  <input id="{{ id }}" class="form-control scan-box" placeholder="{{ placeholder }}" autocomplete="off" autofocus {% if mode %}data-scan-mode="{{ mode }}"{% endif %}>
+  <button class="btn btn-outline-secondary" type="button" data-camera-scan="#{{ id }}"><i class="bi bi-camera"></i> Camera</button>
+</div>
+{%- endmacro %}

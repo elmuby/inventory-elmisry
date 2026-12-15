@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3"><h1 class="h4 mb-0">Staff accounts</h1>
+  <a href="{{ url_for('admin.user_form') }}" class="btn btn-primary"><i class="bi bi-person-plus"></i> Add staff</a></div>
+<div class="card"><table class="table table-hover mb-0">
+  <thead><tr><th>Name</th><th>Username</th><th>Phone</th><th>Role</th><th>Status</th><th>Since</th></tr></thead>
+  <tbody>{% for u in users %}
+    <tr><td><a href="{{ url_for('admin.user_form', user_id=u.id) }}">{{ u.full_name }}</a></td><td>{{ u.username }}</td><td>{{ u.phone or '' }}</td>
+      <td><span class="badge text-bg-{{ 'dark' if u.is_admin else 'light' }}">{{ u.role|title }}</span></td>
+      <td>{{ 'Active' if u.is_active_user else 'Deactivated' }}</td><td>{{ u.created_at|dt('%d %b %Y') }}</td></tr>
+  {% endfor %}</tbody>
+</table></div>
+<p class="small text-muted mt-2"><strong>Staff</strong> can sell, add stock, and manage resellers. <strong>Admins</strong> can also see cost prices &amp; profit, void sales, delete records, manage accounts and settings.</p>
+{% endblock %}

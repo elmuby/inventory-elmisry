@@ -1,0 +1,83 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge, checkout_badge, csrf, profit %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div>
+    <h1 class="h4 mb-1">{{ laptop.title }} {{ status_badge(laptop) }}</h1>
+    <div class="serial text-muted">S/N {{ laptop.serial_number }}</div>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    {% if laptop.status == 'in_stock' %}
+      <a class="btn btn-primary" href="{{ url_for('sales.pos', laptop=laptop.id) }}"><i class="bi bi-cart-plus"></i> Sell</a>
+      <a class="btn btn-outline-warning" href="{{ url_for('resellers.checkout') }}?serial={{ laptop.serial_number|urlencode }}"><i class="bi bi-box-arrow-right"></i> Give to reseller</a>
+    {% endif %}
+    {% if laptop.open_checkout %}
+      <form method="post" action="{{ url_for('resellers.return_laptop') }}">{{ csrf() }}
+        <input type="hidden" name="checkout_id" value="{{ laptop.open_checkout.id }}"><input type="hidden" name="next" value="{{ request.path }}">
+        <button class="btn btn-success"><i class="bi bi-box-arrow-in-left"></i> Mark returned</button></form>
+      <a class="btn btn-primary" href="{{ url_for('sales.pos', laptop=laptop.id, reseller=laptop.open_checkout.reseller_id) }}"><i class="bi bi-cart-check"></i> Reseller sold it</a>
+    {% endif %}
+    {% if laptop.status != 'sold' or current_user.is_admin %}<a class="btn btn-outline-secondary" href="{{ url_for('inventory.edit', laptop_id=laptop.id) }}"><i class="bi bi-pencil"></i> Edit</a>{% endif %}
+    <a class="btn btn-outline-secondary" target="_blank" href="{{ url_for('inventory.labels', id=laptop.id) }}"><i class="bi bi-upc"></i> Label</a>
+    {% if laptop.status in ('in_stock', 'faulty') %}
+      <form method="post" action="{{ url_for('inventory.set_status', laptop_id=laptop.id) }}">{{ csrf() }}
+        {% if laptop.status == 'in_stock' %}<input type="hidden" name="status" value="faulty"><button class="btn btn-outline-danger">Mark faulty / on hold</button>
+        {% else %}<input type="hidden" name="status" value="in_stock"><button class="btn btn-outline-success">Back in stock</button>{% endif %}
+      </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-4">
+    <div class="card"><div class="card-body">
+      <dl class="row mb-0 small">
+        <dt class="col-5">Specs</dt><dd class="col-7">{{ laptop.specs or '—' }}</dd>
+        <dt class="col-5">Condition</dt><dd class="col-7">{{ laptop.condition or '—' }}</dd>
+        <dt class="col-5">Selling price</dt><dd class="col-7">{{ laptop.selling_price|money }}</dd>
+        <dt class="col-5">Reseller price</dt><dd class="col-7">{{ laptop.effective_reseller_price|money }}</dd>
+        {% if current_user.is_admin %}
+        <dt class="col-5">Cost price</dt><dd class="col-7">{{ laptop.cost_price|money }}</dd>
+        <dt class="col-5">Margin (retail)</dt><dd class="col-7">{{ profit(laptop.selling_price - laptop.cost_price if laptop.cost_price is not none else none) }}</dd>
+        {% endif %}
+        <dt class="col-5">Supplier</dt><dd class="col-7">{{ laptop.supplier or '—' }}</dd>
+        <dt class="col-5">Added</dt><dd class="col-7">{{ laptop.created_at|dt }}{% if laptop.added_by %} by {{ laptop.added_by.full_name }}{% endif %}</dd>
+        <dt class="col-5">Notes</dt><dd class="col-7">{{ laptop.notes or '—' }}</dd>
+      </dl>
+    </div></div>
+    {% if current_user.is_admin and not laptop.checkouts and not laptop.sale_items %}
+    <form method="post" action="{{ url_for('inventory.delete', laptop_id=laptop.id) }}" class="mt-2" data-confirm="Delete this laptop permanently?">{{ csrf() }}
+      <button class="btn btn-sm btn-link text-danger">Delete (entered by mistake)</button></form>
+    {% endif %}
+  </div>
+  <div class="col-lg-8">
+    <div class="card mb-3"><div class="card-header">Sales</div>
+      <ul class="list-group list-group-flush">
+      {% for i in laptop.sale_items %}
+        <li class="list-group-item">
+          <a href="{{ url_for('sales.receipt', sale_id=i.sale_id) }}">{{ i.sale.receipt_number }}</a> — {{ i.sale.created_at|dt }} — sold to {{ i.sale.buyer_name }} for {{ i.unit_price|money }} by {{ i.sale.staff.full_name }}
+          {% if i.sale.is_void %}<span class="badge text-bg-danger">VOID</span>{% endif %}
+        </li>
+      {% else %}<li class="list-group-item text-muted">Not sold.</li>{% endfor %}
+      </ul>
+    </div>
+    <div class="card"><div class="card-header">Reseller history</div>
+      <div class="table-responsive"><table class="table table-sm mb-0">
+        <thead><tr><th>Reseller</th><th>Taken</th><th>Due</th><th>Back</th><th>Status</th><th>Staff</th></tr></thead>
+        <tbody>
+        {% for c in laptop.checkouts %}
+          <tr>
+            <td><a href="{{ url_for('resellers.detail', reseller_id=c.reseller_id) }}">{{ c.reseller.display_name }}</a></td>
+            <td>{{ c.checked_out_at|dt('%d %b %H:%M') }}</td>
+            <td>{{ c.due_at|dt('%d %b %H:%M') }}</td>
+            <td>{{ c.returned_at|dt('%d %b %H:%M') }}{% if c.return_condition %}<div class="small text-muted">{{ c.return_condition }}</div>{% endif %}</td>
+            <td>{{ checkout_badge(c) }}</td>
+            <td class="small">out: {{ c.checked_out_by.full_name }}{% if c.received_by %}<br>in: {{ c.received_by.full_name }}{% endif %}</td>
+          </tr>
+        {% else %}<tr><td colspan="6" class="text-muted">Never taken by a reseller.</td></tr>{% endfor %}
+        </tbody>
+      </table></div>
+    </div>
+  </div>
+</div>
+{% endblock %}

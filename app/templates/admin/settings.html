@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block content %}
+<h1 class="h4">Settings</h1>
+<form method="post" class="row g-3">{{ csrf() }}
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header">Shop &amp; receipt</div><div class="card-body">
+    <div class="mb-2"><label class="form-label">Shop name</label><input name="shop_name" class="form-control" value="{{ s.shop_name }}"></div>
+    <div class="mb-2"><label class="form-label">Address</label><input name="shop_address" class="form-control" value="{{ s.shop_address }}"></div>
+    <div class="row g-2 mb-2">
+      <div class="col"><label class="form-label">Phone</label><input name="shop_phone" class="form-control" value="{{ s.shop_phone }}"></div>
+      <div class="col"><label class="form-label">Email</label><input name="shop_email" class="form-control" value="{{ s.shop_email }}"></div>
+      <div class="col-3"><label class="form-label">Currency</label><input name="currency_symbol" class="form-control" value="{{ s.currency_symbol }}"></div>
+    </div>
+    <div class="mb-2"><label class="form-label">Warranty / terms on receipt</label><textarea name="warranty_text" class="form-control" rows="2">{{ s.warranty_text }}</textarea></div>
+    <div class="mb-2"><label class="form-label">Receipt footer</label><input name="receipt_footer" class="form-control" value="{{ s.receipt_footer }}"></div>
+    <div class="form-check"><input class="form-check-input" type="checkbox" name="staff_can_edit_price" id="scep" {% if s.staff_can_edit_price == '1' %}checked{% endif %}><label class="form-check-label" for="scep">Staff may change prices / give discounts at the point of sale (changes are logged)</label></div>
+  </div></div></div>
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header">Reseller returns &amp; alerts</div><div class="card-body">
+    <div class="row g-2 mb-3">
+      <div class="col"><label class="form-label">Closing time (default return deadline)</label><input type="time" name="closing_time" class="form-control" value="{{ s.closing_time }}"></div>
+      <div class="col"><label class="form-label">Warn this many minutes before due</label><input type="number" min="5" name="reminder_minutes" class="form-control" value="{{ s.reminder_minutes }}"></div>
+    </div>
+    <p class="small text-muted mb-2">Optional: email the owner a list of overdue laptops. Use your email provider's SMTP details (for Gmail, an App Password).</p>
+    <div class="row g-2">
+      <div class="col-8"><label class="form-label small">SMTP server</label><input name="smtp_host" class="form-control form-control-sm" value="{{ s.smtp_host }}" placeholder="smtp.gmail.com"></div>
+      <div class="col-4"><label class="form-label small">Port</label><input name="smtp_port" class="form-control form-control-sm" value="{{ s.smtp_port }}"></div>
+      <div class="col-6"><label class="form-label small">Username</label><input name="smtp_user" class="form-control form-control-sm" value="{{ s.smtp_user }}" autocomplete="off"></div>
+      <div class="col-6"><label class="form-label small">Password {% if s.smtp_password %}(saved){% endif %}</label><input name="smtp_password" type="password" class="form-control form-control-sm" placeholder="{{ 'leave blank to keep' if s.smtp_password else '' }}" autocomplete="new-password"></div>
+      <div class="col-6"><label class="form-label small">Send from</label><input name="smtp_sender" class="form-control form-control-sm" value="{{ s.smtp_sender }}"></div>
+      <div class="col-6"><label class="form-label small">Send alerts to</label><input name="alert_email" class="form-control form-control-sm" value="{{ s.alert_email }}"></div>
+    </div>
+    <div class="mt-3 d-flex gap-2">
+      <button class="btn btn-sm btn-outline-secondary" name="action" value="test_email">Send test email</button>
+      <button class="btn btn-sm btn-outline-secondary" name="action" value="send_digest">Email overdue list now</button>
+    </div>
+  </div></div></div>
+  <div class="col-12"><button class="btn btn-primary" name="action" value="save">Save settings</button>
+    <a href="{{ url_for('admin.backup') }}" class="btn btn-outline-secondary ms-2"><i class="bi bi-download"></i> Download database backup</a></div>
+</form>
+{% endblock %}

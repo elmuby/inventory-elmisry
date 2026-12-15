@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block content %}
+<h1 class="h4">Activity log</h1>
+<form class="d-flex gap-2 mb-3"><input name="q" value="{{ q }}" class="form-control" placeholder="Search (e.g. a serial number, 'sale.void', a name)"><button class="btn btn-primary">Search</button></form>
+<div class="card"><div class="table-responsive"><table class="table table-sm mb-0">
+  <thead><tr><th>When</th><th>Who</th><th>Action</th><th>Details</th></tr></thead>
+  <tbody>{% for a in page.items %}<tr><td class="text-nowrap">{{ a.created_at|dt }}</td><td>{{ a.user.full_name if a.user else 'system' }}</td><td><code>{{ a.action }}</code></td><td class="small">{{ a.details }}</td></tr>
+  {% else %}<tr><td colspan="4" class="text-muted">Nothing logged.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+<nav class="mt-2 d-flex gap-2">
+  {% if page.has_prev %}<a class="btn btn-sm btn-outline-secondary" href="?page={{ page.prev_num }}&q={{ q|urlencode }}">← Newer</a>{% endif %}
+  {% if page.has_next %}<a class="btn btn-sm btn-outline-secondary" href="?page={{ page.next_num }}&q={{ q|urlencode }}">Older →</a>{% endif %}
+</nav>
+{% endblock %}

@@ -1,0 +1,29 @@
+{# Expects `open_cos`: open checkouts. Rows have Return / Sold / Extend actions. #}
+{% from "_macros.html" import csrf, checkout_badge %}
+<div class="table-responsive"><table class="table table-sm align-middle mb-0">
+  <thead><tr><th>Laptop</th><th>Serial</th><th>Taken</th><th>Due back</th><th class="text-end">Reseller price</th><th></th></tr></thead>
+  <tbody>
+  {% for c in open_cos %}
+    <tr class="{{ 'table-danger' if c.is_overdue }}">
+      <td>{{ c.laptop.title }}<div class="small text-muted">{{ c.laptop.specs }}</div></td>
+      <td class="serial"><a href="{{ url_for('inventory.detail', laptop_id=c.laptop_id) }}">{{ c.laptop.serial_number }}</a></td>
+      <td class="small">{{ c.checked_out_at|dt('%d %b %H:%M') }}<br>by {{ c.checked_out_by.full_name }}</td>
+      <td>{{ c.due_at|dt('%d %b %H:%M') }} {{ checkout_badge(c) }}</td>
+      <td class="text-end">{{ c.agreed_price|money }}</td>
+      <td class="text-end text-nowrap">
+        <form method="post" action="{{ url_for('resellers.return_laptop') }}" class="d-inline">{{ csrf() }}
+          <input type="hidden" name="checkout_id" value="{{ c.id }}"><input type="hidden" name="next" value="{{ request.full_path }}">
+          <button class="btn btn-sm btn-success" title="Laptop brought back"><i class="bi bi-box-arrow-in-left"></i> Returned</button></form>
+        <a class="btn btn-sm btn-primary" href="{{ url_for('sales.pos', laptop=c.laptop_id, reseller=c.reseller_id) }}" title="Reseller sold it: record the sale at reseller price"><i class="bi bi-cart-check"></i> Sold</a>
+        <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#ext{{ c.id }}" title="Give more time"><i class="bi bi-clock"></i></button>
+        <div class="collapse mt-1" id="ext{{ c.id }}">
+          <form method="post" action="{{ url_for('resellers.extend', checkout_id=c.id) }}" class="d-flex gap-1">{{ csrf() }}
+            <input type="hidden" name="next" value="{{ request.full_path }}">
+            <input type="datetime-local" name="due_at" class="form-control form-control-sm" value="{{ c.due_at.strftime('%Y-%m-%dT%H:%M') }}" required>
+            <button class="btn btn-sm btn-outline-primary">Save</button></form>
+        </div>
+      </td>
+    </tr>
+  {% else %}<tr><td colspan="6" class="text-muted text-center py-3">None.</td></tr>{% endfor %}
+  </tbody>
+</table></div>

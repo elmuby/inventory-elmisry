@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <h1 class="h4 mb-0">Resellers</h1>
+  <div class="d-flex gap-2">
+    <a href="?show={{ 'all' if show == 'active' else 'active' }}" class="btn btn-outline-secondary">{{ 'Show deactivated too' if show == 'active' else 'Active only' }}</a>
+    <a href="{{ url_for('resellers.form') }}" class="btn btn-primary"><i class="bi bi-person-plus"></i> Add reseller</a>
+  </div>
+</div>
+<div class="card"><div class="table-responsive">
+<table class="table table-hover mb-0">
+  <thead><tr><th>Name</th><th>Business</th><th>Phone</th><th>Laptops out now</th><th></th></tr></thead>
+  <tbody>
+  {% for r in resellers %}
+    {% set out = r.open_checkouts %}
+    <tr class="{{ 'text-muted' if not r.is_active }}">
+      <td><a href="{{ url_for('resellers.detail', reseller_id=r.id) }}">{{ r.name }}</a>{% if not r.is_active %} <span class="badge text-bg-secondary">inactive</span>{% endif %}</td>
+      <td>{{ r.business_name or '' }}</td>
+      <td>{{ r.phone }}</td>
+      <td>{% if out %}<span class="badge text-bg-{{ 'danger' if out|selectattr('is_overdue')|list else 'warning' }}">{{ out|length }}</span>{% else %}0{% endif %}</td>
+      <td class="text-end">{% if r.is_active %}<a class="btn btn-sm btn-outline-warning" href="{{ url_for('resellers.checkout', reseller=r.id) }}">Give laptops</a>{% endif %}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="5" class="text-center text-muted py-4">No resellers yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div></div>
+{% endblock %}

@@ -1,0 +1,28 @@
+body { background: #f5f6f8; }
+.navbar-brand { font-weight: 600; }
+.stat-card .value { font-size: 1.6rem; font-weight: 600; }
+.stat-card .label { color: #6c757d; font-size: .85rem; text-transform: uppercase; letter-spacing: .03em; }
+.scan-box { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 1.15rem; }
+.serial { font-family: ui-monospace, Menlo, Consolas, monospace; }
+.table td, .table th { vertical-align: middle; }
+.text-loss { color: #b02a37; font-weight: 600; }
+.text-profit { color: #146c43; }
+#cameraReader { width: 100%; min-height: 240px; background: #000; }
+#toastArea { position: fixed; bottom: 1rem; right: 1rem; z-index: 1090; display: flex; flex-direction: column; gap: .5rem; }
+
+/* Receipts, handover slips and labels */
+.paper { background: #fff; max-width: 720px; margin: 0 auto; padding: 2rem; box-shadow: 0 1px 4px rgba(0,0,0,.08); }
+.paper.narrow { max-width: 380px; padding: 1rem; font-size: .9rem; }
+.barcode svg { max-width: 100%; height: 60px; }
+.label-sheet { display: grid; grid-template-columns: repeat(auto-fill, minmax(62mm, 1fr)); gap: 4mm; }
+.barcode-label { border: 1px dashed #ccc; padding: 2mm; text-align: center; font-size: 9pt; background: #fff; }
+.barcode-label svg { width: 100%; height: 18mm; }
+
+@media print {
+  body { background: #fff; }
+  .no-print, .navbar, .alert, #toastArea { display: none !important; }
+  .paper { box-shadow: none; margin: 0; padding: 0; max-width: none; }
+  .paper.narrow { max-width: 80mm; }
+  .barcode-label { border: none; }
+  main { padding: 0 !important; }
+}

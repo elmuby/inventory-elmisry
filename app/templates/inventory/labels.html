@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="no-print mb-3 d-flex gap-2 align-items-center">
+  <button class="btn btn-primary" onclick="window.print()"><i class="bi bi-printer"></i> Print labels</button>
+  <span class="text-muted small">Stick these on laptops whose own serial barcode is missing or will not scan.</span>
+</div>
+{% if not labels %}<p class="text-muted">No laptops selected. Tick laptops on the Stock page first.</p>{% endif %}
+<div class="label-sheet">
+  {% for l, svg in labels %}
+  <div class="barcode-label"><div class="fw-semibold">{{ l.title }}</div>{{ svg|safe }}<div class="small">{{ l.specs }}</div></div>
+  {% endfor %}
+</div>
+{% endblock %}

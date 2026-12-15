@@ -1,0 +1,10 @@
+{% from "_macros.html" import profit %}
+<div class="table-responsive"><table class="table table-sm table-hover mb-0">
+  <thead><tr><th>Date</th><th>Receipt</th><th>Laptop</th><th>Serial</th><th>Buyer</th><th class="text-end">List</th><th class="text-end">Sold for</th><th class="text-end">Cost</th><th class="text-end">Profit</th></tr></thead>
+  <tbody>{% for row in rows %}{% set s, i = row.sale, row.item %}
+    <tr><td>{{ s.created_at|dt('%d %b %H:%M') }}</td><td><a href="{{ url_for('sales.receipt', sale_id=s.id) }}">{{ s.receipt_number }}</a></td>
+      <td>{{ i.description.split(' — ')[0] }}</td><td class="serial"><a href="{{ url_for('inventory.detail', laptop_id=i.laptop_id) }}">{{ i.serial_number }}</a></td>
+      <td>{{ s.buyer_name }}</td><td class="text-end">{{ i.list_price|money }}</td><td class="text-end">{{ row.net|money }}</td>
+      <td class="text-end">{{ i.cost_price|money }}</td><td class="text-end">{{ profit(row.profit) }}</td></tr>
+  {% else %}<tr><td colspan="9" class="text-muted text-center py-3">No sales in this period.</td></tr>{% endfor %}</tbody>
+</table></div>

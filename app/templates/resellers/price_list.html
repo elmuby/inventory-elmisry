@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Available laptops for resellers{% endblock %}
+{% block content %}
+<div class="no-print d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="h4 mb-0">Available laptops — reseller price list</h1>
+  <div class="d-flex flex-wrap gap-2">
+    <button class="btn btn-outline-secondary" onclick="window.print()"><i class="bi bi-printer"></i> Print / PDF</button>
+    <a class="btn btn-outline-secondary" href="{{ url_for('resellers.price_list_csv') }}"><i class="bi bi-filetype-csv"></i> CSV</a>
+    <button class="btn btn-outline-secondary" id="copyBtn"><i class="bi bi-clipboard"></i> Copy text</button>
+    <a class="btn btn-success" target="_blank" rel="noopener" href="{{ share_link }}"><i class="bi bi-whatsapp"></i> Share on WhatsApp (pick chat/group)</a>
+  </div>
+</div>
+
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="paper" style="max-width:none">
+      <h2 class="h5">{{ shop_name }} — available laptops</h2>
+      <p class="small text-muted">{{ laptops|length }} laptop(s) · prices for resellers</p>
+      <table class="table table-sm">
+        <thead><tr><th>#</th><th>Laptop</th><th>Specs</th><th>Condition</th><th class="text-end">Price</th></tr></thead>
+        <tbody>{% for l in laptops %}<tr><td>{{ loop.index }}</td><td>{{ l.title }}</td><td class="small">{{ l.specs }}</td><td>{{ l.condition or '' }}</td><td class="text-end">{{ l.effective_reseller_price|money }}</td></tr>
+        {% else %}<tr><td colspan="5" class="text-muted">Nothing in stock.</td></tr>{% endfor %}</tbody>
+      </table>
+    </div>
+  </div>
+  <div class="col-lg-4 no-print">
+    <div class="card mb-3"><div class="card-header">Send to a reseller directly</div>
+      <ul class="list-group list-group-flush">
+        {% for r, link in links %}<li class="list-group-item d-flex justify-content-between align-items-center">{{ r.display_name }}
+          <a class="btn btn-sm btn-success" target="_blank" rel="noopener" href="{{ link }}"><i class="bi bi-whatsapp"></i> Send</a></li>
+        {% else %}<li class="list-group-item text-muted">No resellers yet.</li>{% endfor %}
+      </ul>
+    </div>
+    <div class="card"><div class="card-header">Message preview</div><div class="card-body"><pre id="msgText" class="small mb-0" style="white-space:pre-wrap">{{ text }}</pre></div></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById("copyBtn").addEventListener("click", async (e) => {
+  await navigator.clipboard.writeText(document.getElementById("msgText").textContent);
+  e.currentTarget.innerHTML = '<i class="bi bi-check2"></i> Copied';
+});
+</script>
+{% endblock %}

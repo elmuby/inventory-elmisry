@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, scan_field %}
+{% block title %}Give laptops to reseller{% endblock %}
+{% block content %}
+<h1 class="h4">Give laptops to a reseller</h1>
+<form method="post" id="coForm" autocomplete="off">{{ csrf() }}
+<div class="row g-3">
+  <div class="col-lg-8">
+    <div class="card mb-3"><div class="card-body">
+      {{ scan_field('scan') }}
+      <div id="scanMsg" class="small mt-2"></div>
+    </div></div>
+    <div class="card"><div class="table-responsive"><table class="table mb-0">
+      <thead><tr><th>Laptop</th><th>Serial</th><th class="text-end">Reseller price</th><th></th></tr></thead>
+      <tbody id="list"></tbody>
+    </table></div></div>
+  </div>
+  <div class="col-lg-4">
+    <div class="card"><div class="card-body">
+      <label class="form-label">Reseller *</label>
+      <select name="reseller_id" id="resellerId" class="form-select mb-1" required>
+        <option value="">— choose —</option>
+        {% for r in resellers %}<option value="{{ r.id }}" {% if preset_reseller == r.id|string %}selected{% endif %}>{{ r.display_name }} · {{ r.phone }}</option>{% endfor %}
+      </select>
+      <div><a href="{{ url_for('resellers.form') }}" class="small">+ New reseller</a></div>
+      <label class="form-label mt-3">Must be returned by *</label>
+      <input type="datetime-local" name="due_at" class="form-control" value="{{ default_due }}" required>
+      <div class="form-text">Defaults to today's closing time. You'll get alerts before and after this time.</div>
+      <label class="form-label mt-3">Notes</label>
+      <textarea name="notes" class="form-control" rows="2" placeholder="e.g. with charger and bag"></textarea>
+      <button class="btn btn-warning btn-lg w-100 mt-3" id="submitBtn" disabled><i class="bi bi-box-arrow-right"></i> Check out &amp; print slip</button>
+    </div></div>
+  </div>
+</div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  const items = [];
+  const $ = (s) => document.querySelector(s);
+  const msg = (html, cls) => { $("#scanMsg").className = "small mt-2 " + (cls || ""); $("#scanMsg").innerHTML = html; };
+  function render() {
+    $("#list").innerHTML = items.length ? items.map((l, i) => `<tr>
+      <td>${Shop.escape(l.title)}<div class="small text-muted">${Shop.escape(l.specs)}</div></td>
+      <td class="serial">${Shop.escape(l.serial_number)}<input type="hidden" name="laptop_id" value="${l.id}"></td>
+      <td class="text-end">${Shop.money(l.reseller_price)}</td>
+      <td><button type="button" class="btn btn-sm btn-outline-danger" data-remove="${i}"><i class="bi bi-x-lg"></i></button></td></tr>`).join("")
+      : '<tr><td colspan="4" class="text-center text-muted py-4">Scan each laptop the reseller is taking.</td></tr>';
+    $("#submitBtn").disabled = !items.length;
+  }
+  async function add(serial) {
+    const data = await Shop.lookup(serial);
+    if (!data.found) { Shop.beep(false); return msg(Shop.escape(data.message), "text-danger"); }
+    const l = data.laptop;
+    if (items.some((x) => x.id === l.id)) { Shop.beep(false); return msg("Already scanned.", "text-warning"); }
+    if (l.status !== "in_stock") {
+      Shop.beep(false);
+      const where = l.checkout ? ` (with ${Shop.escape(l.checkout.reseller)}, due ${Shop.escape(l.checkout.due_at)})` : "";
+      return msg(`${Shop.escape(l.serial_number)} is not in the shop: ${Shop.escape(l.status_label)}${where}.`, "text-danger");
+    }
+    items.push(l); Shop.beep(true); msg(`Added ${Shop.escape(l.title)}.`, "text-success"); render();
+  }
+  Shop.scanInput($("#scan"), add);
+  $("#list").addEventListener("click", (e) => { const b = e.target.closest("[data-remove]"); if (b) { items.splice(b.dataset.remove, 1); render(); } });
+  $("#coForm").addEventListener("submit", () => { $("#submitBtn").disabled = true; });
+  render();
+  const pre = new URLSearchParams(location.search).get("serial");
+  if (pre) add(pre);
+})();
+</script>
+{% endblock %}

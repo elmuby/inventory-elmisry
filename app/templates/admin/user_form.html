@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-md-8 col-lg-6">
+<h1 class="h4">{{ 'Edit ' ~ user.full_name if user.id else 'Add staff account' }}</h1>
+<form method="post" class="card card-body" autocomplete="off">{{ csrf() }}
+  <div class="row g-3">
+    <div class="col-md-6"><label class="form-label">Full name *</label><input name="full_name" class="form-control" required value="{{ user.full_name or '' }}"></div>
+    <div class="col-md-6"><label class="form-label">Username *</label><input name="username" class="form-control" required autocapitalize="none" value="{{ user.username or '' }}"></div>
+    <div class="col-md-6"><label class="form-label">Phone</label><input name="phone" class="form-control" value="{{ user.phone or '' }}"></div>
+    <div class="col-md-6"><label class="form-label">Role</label><select name="role" class="form-select">{% for r in roles %}<option value="{{ r }}" {% if user.role == r %}selected{% endif %}>{{ r|title }}</option>{% endfor %}</select></div>
+    <div class="col-12"><label class="form-label">{{ 'New password (leave blank to keep)' if user.id else 'Password *' }}</label><input name="password" type="password" class="form-control" minlength="6" {% if not user.id %}required{% endif %} autocomplete="new-password"></div>
+    <div class="col-12 form-check ms-2"><input class="form-check-input" type="checkbox" name="is_active_user" id="act" {% if user.is_active_user is none or user.is_active_user %}checked{% endif %}><label class="form-check-label" for="act">Account active (untick to block login when a staff member leaves)</label></div>
+  </div>
+  <div class="mt-3"><button class="btn btn-primary">Save</button> <a href="{{ url_for('admin.users') }}" class="btn btn-link">Cancel</a></div>
+</form>
+</div></div>
+{% endblock %}

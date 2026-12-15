@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Handover slip {{ batch_code }}{% endblock %}
+{% block content %}
+<div class="no-print d-flex gap-2 mb-3 justify-content-center">
+  <button class="btn btn-primary" onclick="window.print()"><i class="bi bi-printer"></i> Print slip</button>
+  <a class="btn btn-outline-secondary" href="{{ url_for('resellers.outstanding') }}">Laptops out now</a>
+</div>
+<div class="paper">
+  <div class="text-center mb-3">
+    <h1 class="h5 mb-0">{{ shop_name }}</h1>
+    <div class="small">{{ settings.shop_address }} {% if settings.shop_phone %}· {{ settings.shop_phone }}{% endif %}</div>
+    <div class="fw-semibold mt-2">RESELLER HANDOVER SLIP · {{ batch_code }}</div>
+  </div>
+  <p class="small mb-2">Reseller: <strong>{{ reseller.display_name }}</strong> · {{ reseller.phone }}{% if reseller.id_document %} · ID {{ reseller.id_document }}{% endif %}<br>
+    Taken: {{ cos[0].checked_out_at|dt }} · Given by: {{ cos[0].checked_out_by.full_name }}<br>
+    <strong>Return by: {{ cos[0].due_at|dt }}</strong></p>
+  <table class="table table-sm table-bordered">
+    <thead><tr><th>#</th><th>Laptop</th><th>Serial number</th><th class="text-end">Price to reseller</th></tr></thead>
+    <tbody>{% for c in cos %}<tr><td>{{ loop.index }}</td><td>{{ c.laptop.title }}<div class="small">{{ c.laptop.specs }}</div></td><td class="serial">{{ c.laptop.serial_number }}</td><td class="text-end">{{ c.agreed_price|money }}</td></tr>{% endfor %}</tbody>
+    <tfoot><tr class="fw-semibold"><td colspan="3" class="text-end">Total</td><td class="text-end">{{ cos|sum(attribute='agreed_price')|money }}</td></tr></tfoot>
+  </table>
+  {% if cos[0].notes %}<p class="small">Notes: {{ cos[0].notes }}</p>{% endif %}
+  <p class="small">I confirm I have received the laptop(s) above in good condition and will return them, or pay the stated price, by the time shown.</p>
+  <div class="row mt-5 small"><div class="col">______________________<br>Reseller signature</div><div class="col text-end">______________________<br>Staff signature</div></div>
+</div>
+{% endblock %}

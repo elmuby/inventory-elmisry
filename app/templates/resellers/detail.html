@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, checkout_badge %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start mb-3 gap-2">
+  <div>
+    <h1 class="h4 mb-0">{{ reseller.display_name }} {% if not reseller.is_active %}<span class="badge text-bg-secondary">inactive</span>{% endif %}</h1>
+    <div class="text-muted">{{ reseller.phone }}{% if reseller.email %} · {{ reseller.email }}{% endif %}{% if reseller.address %} · {{ reseller.address }}{% endif %}</div>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    {% if reseller.is_active %}<a class="btn btn-warning" href="{{ url_for('resellers.checkout', reseller=reseller.id) }}"><i class="bi bi-box-arrow-right"></i> Give laptops</a>{% endif %}
+    <a class="btn btn-outline-secondary" href="{{ url_for('resellers.form', reseller_id=reseller.id) }}"><i class="bi bi-pencil"></i> Edit</a>
+    {% if current_user.is_admin %}
+    <form method="post" action="{{ url_for('resellers.toggle_active', reseller_id=reseller.id) }}">{{ csrf() }}<button class="btn btn-outline-{{ 'danger' if reseller.is_active else 'success' }}">{{ 'Deactivate' if reseller.is_active else 'Reactivate' }}</button></form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="card mb-3 {% if open_cos|selectattr('is_overdue')|list %}border-danger{% endif %}">
+  <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <span>Laptops with this reseller now ({{ open_cos|length }})</span>
+    {% if remind %}<span class="d-flex gap-2">
+      <a class="btn btn-sm btn-success" target="_blank" rel="noopener" href="{{ remind.whatsapp }}"><i class="bi bi-whatsapp"></i> Remind on WhatsApp</a>
+      <a class="btn btn-sm btn-outline-secondary" href="{{ remind.sms }}"><i class="bi bi-chat-text"></i> SMS</a></span>{% endif %}
+  </div>
+  {% include "resellers/_open_table.html" %}
+</div>
+
+<div class="card mb-3"><div class="card-header">History</div>
+<div class="table-responsive"><table class="table table-sm mb-0">
+  <thead><tr><th>Laptop</th><th>Serial</th><th>Taken</th><th>Due</th><th>Back</th><th>Status</th><th class="text-end">Reseller price</th></tr></thead>
+  <tbody>
+  {% for c in reseller.checkouts if c.status != 'out' %}
+    <tr><td>{{ c.laptop.title }}</td><td class="serial"><a href="{{ url_for('inventory.detail', laptop_id=c.laptop_id) }}">{{ c.laptop.serial_number }}</a></td>
+      <td>{{ c.checked_out_at|dt('%d %b %H:%M') }}</td><td>{{ c.due_at|dt('%d %b %H:%M') }}</td>
+      <td>{{ c.returned_at|dt('%d %b %H:%M') }}{% if c.returned_at and c.returned_at > c.due_at %} <span class="badge text-bg-danger">late</span>{% endif %}</td>
+      <td>{{ checkout_badge(c) }}{% if c.sale %} <a href="{{ url_for('sales.receipt', sale_id=c.sale_id) }}">{{ c.sale.receipt_number }}</a>{% endif %}</td>
+      <td class="text-end">{{ c.agreed_price|money }}</td></tr>
+  {% else %}<tr><td colspan="7" class="text-muted">No past checkouts.</td></tr>{% endfor %}
+  </tbody>
+</table></div></div>
+
+<div class="card"><div class="card-header">Purchases</div>
+<ul class="list-group list-group-flush">
+  {% for s in sales %}<li class="list-group-item"><a href="{{ url_for('sales.receipt', sale_id=s.id) }}">{{ s.receipt_number }}</a> · {{ s.created_at|dt }} · {{ s.items|length }} laptop(s) · {{ s.total|money }}{% if s.is_void %} <span class="badge text-bg-danger">VOID</span>{% endif %}</li>
+  {% else %}<li class="list-group-item text-muted">No purchases yet.</li>{% endfor %}
+</ul></div>
+{% if reseller.notes %}<p class="mt-3 small text-muted">Notes: {{ reseller.notes }}</p>{% endif %}
+{% endblock %}

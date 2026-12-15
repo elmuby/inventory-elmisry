@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% from "_macros.html" import profit %}
+{% block content %}
+<div class="d-flex flex-wrap gap-2 mb-3">
+  <a href="{{ url_for('sales.pos') }}" class="btn btn-primary btn-lg"><i class="bi bi-cart-plus"></i> New sale</a>
+  <a href="{{ url_for('inventory.new') }}" class="btn btn-outline-primary btn-lg"><i class="bi bi-plus-square"></i> Add laptop</a>
+  <a href="{{ url_for('resellers.checkout') }}" class="btn btn-outline-warning btn-lg"><i class="bi bi-box-arrow-right"></i> Give to reseller</a>
+  <a href="{{ url_for('resellers.return_laptop') }}" class="btn btn-outline-success btn-lg"><i class="bi bi-box-arrow-in-left"></i> Record return</a>
+  <a href="{{ url_for('resellers.price_list') }}" class="btn btn-outline-secondary btn-lg"><i class="bi bi-whatsapp"></i> Send available list</a>
+</div>
+
+{% if overdue or due_soon %}
+<div class="card border-{{ 'danger' if overdue else 'warning' }} mb-3">
+  <div class="card-header bg-{{ 'danger text-white' if overdue else 'warning' }}">
+    <i class="bi bi-alarm"></i> Laptops due back from resellers
+    <a href="{{ url_for('resellers.outstanding') }}" class="float-end {{ 'text-white' if overdue else '' }}">Manage →</a>
+  </div>
+  <ul class="list-group list-group-flush">
+    {% for c in overdue %}
+    <li class="list-group-item list-group-item-danger"><strong>OVERDUE</strong> since {{ c.due_at|dt('%d %b %H:%M') }} — {{ c.laptop.title }} <span class="serial">{{ c.laptop.serial_number }}</span> with <a href="{{ url_for('resellers.detail', reseller_id=c.reseller_id) }}">{{ c.reseller.display_name }}</a> ({{ c.reseller.phone }})</li>
+    {% endfor %}
+    {% for c in due_soon %}
+    <li class="list-group-item list-group-item-warning">Due {{ c.due_at|dt('%H:%M') }} (in {{ c.minutes_left() }} min) — {{ c.laptop.title }} <span class="serial">{{ c.laptop.serial_number }}</span> with <a href="{{ url_for('resellers.detail', reseller_id=c.reseller_id) }}">{{ c.reseller.display_name }}</a></li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+
+<div class="row g-3 mb-3">
+  {% set cards = [
+    ('In stock', stats.in_stock, url_for('inventory.index', status='in_stock'), 'success'),
+    ('With resellers', stats.with_reseller, url_for('resellers.outstanding'), 'warning'),
+    ('Sold today', stats.today_count, url_for('sales.index'), 'primary'),
+    ("Today's sales", stats.today_revenue|money, url_for('sales.index'), 'primary'),
+  ] %}
+  {% for label, value, link, color in cards %}
+  <div class="col-6 col-lg-3"><a href="{{ link }}" class="text-decoration-none text-reset">
+    <div class="card stat-card shadow-sm border-0 border-start border-4 border-{{ color }}"><div class="card-body"><div class="label">{{ label }}</div><div class="value">{{ value }}</div></div></div>
+  </a></div>
+  {% endfor %}
+  {% if current_user.is_admin %}
+  <div class="col-6 col-lg-3"><div class="card stat-card shadow-sm border-0 border-start border-4 border-success"><div class="card-body"><div class="label">Today's profit</div><div class="value">{{ profit(stats.today_profit) }}</div></div></div></div>
+  <div class="col-6 col-lg-3"><div class="card stat-card shadow-sm border-0 border-start border-4 border-secondary"><div class="card-body"><div class="label">Stock value (cost)</div><div class="value">{{ stats.stock_value|money }}</div></div></div></div>
+  {% endif %}
+  {% if stats.faulty %}
+  <div class="col-6 col-lg-3"><a href="{{ url_for('inventory.index', status='faulty') }}" class="text-decoration-none text-reset"><div class="card stat-card shadow-sm border-0 border-start border-4 border-danger"><div class="card-body"><div class="label">Faulty / on hold</div><div class="value">{{ stats.faulty }}</div></div></div></a></div>
+  {% endif %}
+</div>
+
+<div class="card">
+  <div class="card-header">Today's sales</div>
+  <div class="table-responsive">
+  <table class="table table-hover mb-0">
+    <thead><tr><th>Time</th><th>Receipt</th><th>Buyer</th><th>Items</th><th class="text-end">Total</th>{% if current_user.is_admin %}<th class="text-end">Profit</th>{% endif %}<th>Staff</th></tr></thead>
+    <tbody>
+    {% for s in today_sales %}
+      <tr>
+        <td>{{ s.created_at|dt('%H:%M') }}</td>
+        <td><a href="{{ url_for('sales.receipt', sale_id=s.id) }}">{{ s.receipt_number }}</a></td>
+        <td>{{ s.buyer_name }}</td>
+        <td>{% for i in s.items %}{{ i.laptop.title }}{% if not loop.last %}, {% endif %}{% endfor %}</td>
+        <td class="text-end">{{ s.total|money }}</td>
+        {% if current_user.is_admin %}<td class="text-end">{{ profit(s.profit) }}</td>{% endif %}
+        <td>{{ s.staff.full_name }}</td>
+      </tr>
+    {% else %}
+      <tr><td colspan="7" class="text-muted text-center py-4">No sales yet today.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+</div>
+{% endblock %}

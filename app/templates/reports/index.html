@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% from "_macros.html" import profit %}
+{% block title %}Profit &amp; loss{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
+  <div>
+    <h1 class="h4 mb-1">Profit &amp; loss</h1>
+    <div class="btn-group btn-group-sm">{% for key, label in presets.items() %}<a href="?preset={{ key }}" class="btn btn-outline-primary {{ 'active' if preset == key }}">{{ label }}</a>{% endfor %}</div>
+  </div>
+  <form class="d-flex gap-2 align-items-end">
+    <div><label class="form-label small mb-0">From</label><input type="date" name="from" value="{{ r.start }}" class="form-control form-control-sm"></div>
+    <div><label class="form-label small mb-0">To</label><input type="date" name="to" value="{{ r.end }}" class="form-control form-control-sm"></div>
+    <button class="btn btn-sm btn-primary">Apply</button>
+    <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('reports.export_csv', **{'from': r.start, 'to': r.end}) }}"><i class="bi bi-download"></i> CSV</a>
+  </form>
+</div>
+<p class="text-muted small">{{ r.start.strftime('%d %b %Y') }} – {{ r.end.strftime('%d %b %Y') }} · voided sales excluded</p>
+
+{% if r.missing_cost %}
+<div class="alert alert-warning">{{ r.missing_cost|length }} laptop(s) sold in this period have no cost price, so their profit is counted as the full sale price. <a href="#missing">See which</a> and add the cost price on the laptop's page.</div>
+{% endif %}
+
+<div class="row g-3 mb-3">
+  {% for label, value, is_profit in [
+    ('Laptops sold', r.units, false), ('Sales (after discounts)', r.revenue|money, false),
+    ('Cost of laptops sold', r.cogs|money, false), ('Gross profit', r.gross, true),
+    ('Expenses', r.expense_total|money, false), ('Net profit / loss', r.net, true)] %}
+  <div class="col-6 col-lg-2"><div class="card stat-card h-100"><div class="card-body">
+    <div class="label">{{ label }}</div><div class="value">{% if is_profit %}{{ profit(value) }}{% else %}{{ value }}{% endif %}</div>
+  </div></div></div>
+  {% endfor %}
+</div>
+
+<div class="row g-3 mb-3">
+  {% for title, data in [('By sale type', r.by_type), ('By staff', r.by_staff), ('By brand', r.by_brand)] %}
+  <div class="col-lg-4"><div class="card h-100"><div class="card-header">{{ title }}</div>
+    <table class="table table-sm mb-0"><thead><tr><th></th><th class="text-end">Units</th><th class="text-end">Sales</th><th class="text-end">Profit</th></tr></thead>
+    <tbody>{% for k, v in data.items() %}<tr><td>{{ k }}</td><td class="text-end">{{ v.count }}</td><td class="text-end">{{ v.revenue|money }}</td><td class="text-end">{{ profit(v.profit) }}</td></tr>
+    {% else %}<tr><td colspan="4" class="text-muted">No sales.</td></tr>{% endfor %}</tbody></table>
+  </div></div>
+  {% endfor %}
+</div>
+
+<div class="row g-3 mb-3">
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header">By day</div>
+    <div class="table-responsive" style="max-height:320px"><table class="table table-sm mb-0"><thead><tr><th>Day</th><th class="text-end">Units</th><th class="text-end">Sales</th><th class="text-end">Profit</th></tr></thead>
+    <tbody>{% for d, v in r.by_day.items() %}<tr><td>{{ d.strftime('%a %d %b') }}</td><td class="text-end">{{ v.count }}</td><td class="text-end">{{ v.revenue|money }}</td><td class="text-end">{{ profit(v.profit) }}</td></tr>
+    {% else %}<tr><td colspan="4" class="text-muted">No sales.</td></tr>{% endfor %}</tbody></table></div>
+  </div></div>
+  <div class="col-lg-6"><div class="card h-100"><div class="card-header d-flex justify-content-between">Expenses <a href="{{ url_for('admin.expenses') }}">Record expense →</a></div>
+    <table class="table table-sm mb-0"><tbody>{% for k, v in r.expense_by_cat.items() %}<tr><td>{{ k }}</td><td class="text-end">{{ v|money }}</td></tr>
+    {% else %}<tr><td class="text-muted">No expenses recorded.</td></tr>{% endfor %}</tbody></table>
+    <div class="card-footer small text-muted">Stock on hand (in shop + with resellers): {{ stock[0] }} laptops · cost {{ stock[1]|money }} · retail value {{ stock[2]|money }}</div>
+  </div></div>
+</div>
+
+{% if r.loss_items %}
+<div class="card border-danger mb-3"><div class="card-header bg-danger-subtle">Sold at a loss ({{ r.loss_items|length }})</div>
+  {% with rows = r.loss_items %}{% include "reports/_items.html" %}{% endwith %}
+</div>
+{% endif %}
+{% if r.missing_cost %}
+<div class="card border-warning mb-3" id="missing"><div class="card-header bg-warning-subtle">Missing cost price ({{ r.missing_cost|length }})</div>
+  {% with rows = r.missing_cost %}{% include "reports/_items.html" %}{% endwith %}
+</div>
+{% endif %}
+<div class="card"><div class="card-header">Every laptop sold</div>
+  {% with rows = r['items'] %}{% include "reports/_items.html" %}{% endwith %}
+</div>
+{% endblock %}

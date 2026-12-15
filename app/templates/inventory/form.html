@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf %}
+{% block content %}
+<h1 class="h4">{{ 'Edit laptop' if laptop.id else 'Add laptop to stock' }}</h1>
+<form method="post" id="laptopForm" class="card card-body" autocomplete="off">
+  {{ csrf() }}
+  <div class="row g-3">
+    <div class="col-12">
+      <label class="form-label fw-semibold">Serial number * <span class="text-muted fw-normal small">— scan the barcode on the laptop/box</span></label>
+      <div class="input-group input-group-lg">
+        <span class="input-group-text"><i class="bi bi-upc-scan"></i></span>
+        <input id="serial" name="serial_number" class="form-control scan-box" required value="{{ laptop.serial_number or '' }}" data-scan-mode="fill" {% if not laptop.serial_number %}autofocus{% endif %}>
+        <button class="btn btn-outline-secondary" type="button" data-camera-scan="#serial"><i class="bi bi-camera"></i> Camera</button>
+      </div>
+    </div>
+    <div class="col-md-4"><label class="form-label">Brand *</label><input name="brand" class="form-control" required list="brands" value="{{ laptop.brand or '' }}">
+      <datalist id="brands">{% for b in ['HP','Dell','Lenovo','Apple','Asus','Acer','Microsoft','Samsung','Toshiba','MSI'] %}<option value="{{ b }}">{% endfor %}</datalist></div>
+    <div class="col-md-8"><label class="form-label">Model *</label><input name="model" class="form-control" required value="{{ laptop.model or '' }}" placeholder="e.g. EliteBook 840 G6"></div>
+    <div class="col-md-4"><label class="form-label">Processor</label><input name="processor" class="form-control" value="{{ laptop.processor or '' }}" placeholder="e.g. Core i5 8th Gen"></div>
+    <div class="col-md-2"><label class="form-label">RAM</label><input name="ram" class="form-control" value="{{ laptop.ram or '' }}" placeholder="8GB"></div>
+    <div class="col-md-3"><label class="form-label">Storage</label><input name="storage" class="form-control" value="{{ laptop.storage or '' }}" placeholder="256GB SSD"></div>
+    <div class="col-md-3"><label class="form-label">Screen</label><input name="screen" class="form-control" value="{{ laptop.screen or '' }}" placeholder='14"'></div>
+    <div class="col-md-4"><label class="form-label">Condition</label>
+      <select name="condition" class="form-select">{% for c in conditions %}<option {% if laptop.condition==c %}selected{% endif %}>{{ c }}</option>{% endfor %}</select></div>
+    <div class="col-md-8"><label class="form-label">Supplier</label><input name="supplier" class="form-control" value="{{ laptop.supplier or '' }}"></div>
+    {% if current_user.is_admin %}
+    <div class="col-md-4"><label class="form-label">Cost price <span class="small text-muted">(what you paid — admin only)</span></label><input name="cost_price" class="form-control" inputmode="decimal" value="{{ laptop.cost_price if laptop.cost_price is not none else '' }}"></div>
+    {% endif %}
+    <div class="col-md-4"><label class="form-label">Selling price *</label><input name="selling_price" class="form-control" inputmode="decimal" required value="{{ laptop.selling_price if laptop.selling_price is not none else '' }}"></div>
+    <div class="col-md-4"><label class="form-label">Reseller price <span class="small text-muted">(blank = same as selling)</span></label><input name="reseller_price" class="form-control" inputmode="decimal" value="{{ laptop.reseller_price if laptop.reseller_price is not none else '' }}"></div>
+    <div class="col-12"><label class="form-label">Notes</label><textarea name="notes" class="form-control" rows="2">{{ laptop.notes or '' }}</textarea></div>
+  </div>
+  <div class="mt-3 d-flex gap-2">
+    <button class="btn btn-primary">Save</button>
+    {% if not laptop.id %}<button class="btn btn-outline-primary" name="add_another" value="1">Save &amp; add another of the same model</button>{% endif %}
+    <a href="{{ url_for('inventory.detail', laptop_id=laptop.id) if laptop.id else url_for('inventory.index') }}" class="btn btn-link">Cancel</a>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+  // A barcode scanner presses Enter after the serial: move to the next field instead of submitting.
+  document.getElementById("serial").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") { e.preventDefault(); document.querySelector('[name="brand"]').focus(); }
+  });
+  document.getElementById("serial").addEventListener("change", () => document.querySelector('[name="brand"]').focus());
+</script>
+{% endblock %}

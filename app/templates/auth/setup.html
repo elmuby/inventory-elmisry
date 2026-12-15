@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}First-time setup{% endblock %}
+{% block content %}
+<div class="row justify-content-center mt-4">
+  <div class="col-md-8 col-lg-6">
+    <div class="card shadow-sm"><div class="card-body p-4">
+      <h1 class="h4">Welcome — let's set up your shop</h1>
+      <p class="text-muted">This creates the owner (admin) account. You can add staff accounts afterwards.</p>
+      <form method="post">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <h2 class="h6 mt-3">Shop details</h2>
+        <div class="row g-2">
+          <div class="col-md-8"><label class="form-label">Shop name *</label><input name="shop_name" class="form-control" required value="{{ request.form.shop_name }}"></div>
+          <div class="col-md-4"><label class="form-label">Currency symbol</label><input name="currency_symbol" class="form-control" placeholder="e.g. ₦, $, £, GH₵" value="{{ request.form.currency_symbol }}"></div>
+          <div class="col-md-8"><label class="form-label">Address</label><input name="shop_address" class="form-control" value="{{ request.form.shop_address }}"></div>
+          <div class="col-md-4"><label class="form-label">Phone</label><input name="shop_phone" class="form-control" value="{{ request.form.shop_phone }}"></div>
+        </div>
+        <h2 class="h6 mt-4">Owner account</h2>
+        <div class="row g-2">
+          <div class="col-md-6"><label class="form-label">Your name *</label><input name="full_name" class="form-control" required value="{{ request.form.full_name }}"></div>
+          <div class="col-md-6"><label class="form-label">Username *</label><input name="username" class="form-control" required autocapitalize="none" value="{{ request.form.username }}"></div>
+          <div class="col-md-6"><label class="form-label">Password *</label><input name="password" type="password" class="form-control" required minlength="6"></div>
+          <div class="col-md-6"><label class="form-label">Repeat password *</label><input name="password2" type="password" class="form-control" required minlength="6"></div>
+        </div>
+        <button class="btn btn-primary mt-4 w-100">Finish setup</button>
+      </form>
+    </div></div>
+  </div>
+</div>
+{% endblock %}

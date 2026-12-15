@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <h1 class="h4 mb-0">Laptops out with resellers</h1>
+  <div class="d-flex gap-2">
+    <a href="{{ url_for('resellers.return_laptop') }}" class="btn btn-success"><i class="bi bi-upc-scan"></i> Scan a return</a>
+    <a href="{{ url_for('resellers.checkout') }}" class="btn btn-warning"><i class="bi bi-box-arrow-right"></i> Give laptops</a>
+  </div>
+</div>
+{% for g in groups %}
+  {% set open_cos = g['items'] %}
+  <div class="card mb-3 {{ 'border-danger' if g.overdue }}">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2 {{ 'bg-danger-subtle' if g.overdue }}">
+      <span><a href="{{ url_for('resellers.detail', reseller_id=g.reseller.id) }}" class="fw-semibold">{{ g.reseller.display_name }}</a> · {{ g.reseller.phone }} · {{ open_cos|length }} laptop(s){% if g.overdue %} · <strong class="text-danger">OVERDUE</strong>{% endif %}</span>
+      <span class="d-flex gap-2">
+        <a class="btn btn-sm btn-success" target="_blank" rel="noopener" href="{{ g.whatsapp }}"><i class="bi bi-whatsapp"></i> Remind</a>
+        <a class="btn btn-sm btn-outline-secondary" href="{{ g.sms }}"><i class="bi bi-chat-text"></i> SMS</a>
+        <a class="btn btn-sm btn-outline-secondary" href="tel:{{ g.reseller.phone }}"><i class="bi bi-telephone"></i> Call</a>
+      </span>
+    </div>
+    {% include "resellers/_open_table.html" %}
+  </div>
+{% else %}
+  <div class="card card-body text-center text-muted py-5">All laptops are in the shop. 👍</div>
+{% endfor %}
+{% endblock %}

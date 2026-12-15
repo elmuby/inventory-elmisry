@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, checkout_badge %}
+{% block title %}Record a return{% endblock %}
+{% block content %}
+<h1 class="h4">Record a laptop returned by a reseller</h1>
+<form method="post" class="card card-body mb-3" id="retForm" autocomplete="off">{{ csrf() }}
+  <div class="input-group input-group-lg">
+    <span class="input-group-text"><i class="bi bi-upc-scan"></i></span>
+    <input id="serial" name="serial" class="form-control scan-box" placeholder="Scan serial of the returned laptop" autofocus required data-scan-mode="fill">
+    <button class="btn btn-outline-secondary" type="button" data-camera-scan="#serial"><i class="bi bi-camera"></i> Camera</button>
+    <button class="btn btn-success">Mark returned</button>
+  </div>
+  <input name="condition" class="form-control mt-2" placeholder="Condition on return (optional, e.g. 'OK', 'scratch on lid')">
+</form>
+<div class="card"><div class="card-header">Recently back</div>
+<div class="table-responsive"><table class="table table-sm mb-0">
+  <thead><tr><th>When</th><th>Laptop</th><th>Serial</th><th>Reseller</th><th>Status</th><th>Received by</th></tr></thead>
+  <tbody>{% for c in recent %}
+    <tr><td>{{ c.returned_at|dt('%d %b %H:%M') }}{% if c.returned_at > c.due_at %} <span class="badge text-bg-danger">late</span>{% endif %}</td><td>{{ c.laptop.title }}</td>
+      <td class="serial">{{ c.laptop.serial_number }}</td><td>{{ c.reseller.display_name }}</td><td>{{ checkout_badge(c) }}</td><td>{{ c.received_by.full_name if c.received_by else '' }}</td></tr>
+  {% else %}<tr><td colspan="6" class="text-muted">Nothing yet.</td></tr>{% endfor %}</tbody>
+</table></div></div>
+{% endblock %}
+{% block scripts %}
+<script>
+  // Camera scans fill the box; submit straight away.
+  document.getElementById("serial").addEventListener("change", (e) => { if (e.target.value) document.getElementById("retForm").requestSubmit(); });
+</script>
+{% endblock %}

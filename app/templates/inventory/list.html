@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+  <h1 class="h4 mb-0">Stock</h1>
+  <div class="d-flex gap-2">
+    {% if current_user.is_admin %}<a href="{{ url_for('inventory.export_csv') }}" class="btn btn-outline-secondary"><i class="bi bi-download"></i> Export CSV</a>{% endif %}
+    <a href="{{ url_for('inventory.new') }}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Add laptop</a>
+  </div>
+</div>
+<form class="row g-2 mb-3">
+  <div class="col-md-5"><input name="q" value="{{ q }}" class="form-control" placeholder="Search serial, brand, model, processor…"></div>
+  <div class="col-md-3">
+    <select name="status" class="form-select" onchange="this.form.submit()">
+      <option value="available" {% if status=='available' %}selected{% endif %}>Available (in shop + with resellers)</option>
+      {% for k, v in statuses.items() %}<option value="{{ k }}" {% if status==k %}selected{% endif %}>{{ v }}</option>{% endfor %}
+      <option value="all" {% if status=='all' %}selected{% endif %}>All</option>
+    </select>
+  </div>
+  <div class="col-auto"><button class="btn btn-outline-primary">Search</button></div>
+</form>
+<form action="{{ url_for('inventory.labels') }}" target="_blank">
+<div class="card"><div class="table-responsive">
+<table class="table table-hover mb-0">
+  <thead><tr><th><input type="checkbox" class="form-check-input" onclick="document.querySelectorAll('.pick').forEach(c=>c.checked=this.checked)"></th><th>Serial</th><th>Laptop</th><th>Specs</th><th>Condition</th><th class="text-end">Price</th><th class="text-end">Reseller price</th>{% if current_user.is_admin %}<th class="text-end">Cost</th>{% endif %}<th>Status</th><th>Added</th></tr></thead>
+  <tbody>
+  {% for l in laptops %}
+    <tr>
+      <td><input type="checkbox" class="form-check-input pick" name="id" value="{{ l.id }}"></td>
+      <td class="serial"><a href="{{ url_for('inventory.detail', laptop_id=l.id) }}">{{ l.serial_number }}</a></td>
+      <td>{{ l.title }}</td>
+      <td class="small">{{ l.specs }}</td>
+      <td>{{ l.condition or '' }}</td>
+      <td class="text-end">{{ l.selling_price|money }}</td>
+      <td class="text-end">{{ l.effective_reseller_price|money }}</td>
+      {% if current_user.is_admin %}<td class="text-end">{{ l.cost_price|money }}</td>{% endif %}
+      <td>{{ status_badge(l) }}{% if l.open_checkout %}<div class="small text-muted">{{ l.open_checkout.reseller.name }}</div>{% endif %}</td>
+      <td class="small">{{ l.created_at|dt('%d %b %Y') }}</td>
+    </tr>
+  {% else %}
+    <tr><td colspan="10" class="text-center text-muted py-4">No laptops found.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div></div>
+<button class="btn btn-sm btn-outline-secondary mt-2"><i class="bi bi-upc"></i> Print barcode labels for selected</button>
+<span class="small text-muted ms-2">{{ laptops|length }} shown</span>
+</form>
+{% endblock %}

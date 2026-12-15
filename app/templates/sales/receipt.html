@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% from "_macros.html" import csrf, profit %}
+{% block title %}Receipt {{ sale.receipt_number }}{% endblock %}
+{% block content %}
+<div class="no-print d-flex flex-wrap gap-2 mb-3 justify-content-center">
+  <button class="btn btn-primary" onclick="window.print()"><i class="bi bi-printer"></i> Print receipt</button>
+  <button class="btn btn-outline-secondary" onclick="document.querySelector('.paper').classList.toggle('narrow')"><i class="bi bi-receipt"></i> A4 / thermal (80mm) layout</button>
+  <a class="btn btn-outline-primary" href="{{ url_for('sales.pos') }}"><i class="bi bi-cart-plus"></i> New sale</a>
+</div>
+
+<div class="paper">
+  {% if sale.is_void %}<div class="alert alert-danger text-center fw-bold">VOID — {{ sale.void_reason }} ({{ sale.voided_at|dt }})</div>{% endif %}
+  <div class="text-center mb-3">
+    <h1 class="h4 mb-0">{{ shop_name }}</h1>
+    <div class="small">{{ settings.shop_address }}</div>
+    <div class="small">{% if settings.shop_phone %}Tel: {{ settings.shop_phone }}{% endif %} {% if settings.shop_email %}· {{ settings.shop_email }}{% endif %}</div>
+    <div class="fw-semibold mt-2">SALES RECEIPT</div>
+  </div>
+  <div class="d-flex justify-content-between small mb-2 flex-wrap">
+    <div>Receipt: <strong>{{ sale.receipt_number }}</strong><br>Date: {{ sale.created_at|dt }}<br>Served by: {{ sale.staff.full_name }}</div>
+    <div class="text-end">Sold to: <strong>{{ sale.buyer_name }}</strong>
+      {% if sale.sale_type == 'reseller' and sale.customer_name %}<br>End customer: {{ sale.customer_name }}{% endif %}
+      {% if sale.customer_phone %}<br>{{ sale.customer_phone }}{% endif %}
+      {% if sale.sale_type == 'reseller' and sale.reseller %}<br>{{ sale.reseller.phone }}{% endif %}</div>
+  </div>
+  <table class="table table-sm">
+    <thead><tr><th>Item</th><th class="text-end">Amount</th></tr></thead>
+    <tbody>
+    {% for i in sale.items %}
+      <tr><td>{{ i.description }}<div class="small">S/N: <span class="serial">{{ i.serial_number }}</span></div></td><td class="text-end">{{ i.unit_price|money }}</td></tr>
+    {% endfor %}
+    </tbody>
+    <tfoot>
+      {% if sale.discount %}<tr><td class="text-end">Subtotal</td><td class="text-end">{{ sale.subtotal|money }}</td></tr>
+      <tr><td class="text-end">Discount</td><td class="text-end">-{{ sale.discount|money }}</td></tr>{% endif %}
+      <tr class="fw-bold fs-5"><td class="text-end">TOTAL</td><td class="text-end">{{ sale.total|money }}</td></tr>
+      <tr><td class="text-end">Payment</td><td class="text-end">{{ sale.payment_method }}</td></tr>
+      {% if sale.amount_paid is not none %}
+      <tr><td class="text-end">Amount paid</td><td class="text-end">{{ sale.amount_paid|money }}</td></tr>
+      {% if sale.change_due %}<tr><td class="text-end">Change</td><td class="text-end">{{ sale.change_due|money }}</td></tr>{% endif %}
+      {% if sale.balance_due %}<tr class="text-danger"><td class="text-end">Balance owed</td><td class="text-end">{{ sale.balance_due|money }}</td></tr>{% endif %}
+      {% endif %}
+    </tfoot>
+  </table>
+  {% if sale.notes %}<p class="small">Note: {{ sale.notes }}</p>{% endif %}
+  {% if settings.warranty_text %}<p class="small">{{ settings.warranty_text }}</p>{% endif %}
+  <div class="barcode text-center">{{ barcode|safe }}</div>
+  <p class="text-center small mt-2 mb-0">{{ settings.receipt_footer }}</p>
+</div>
+
+{% if current_user.is_admin %}
+<div class="no-print paper mt-3">
+  <h2 class="h6">Admin</h2>
+  <p class="small mb-2">Cost {{ sale.cost_total|money }} · Profit {{ profit(none if sale.has_missing_cost else sale.profit) }}
+    {% if sale.has_missing_cost %}<span class="text-muted">(some cost prices missing)</span>{% endif %}</p>
+  {% if not sale.is_void %}
+  <form method="post" action="{{ url_for('sales.void', sale_id=sale.id) }}" class="d-flex gap-2" data-confirm="Void this sale? The laptops will go back into stock.">
+    {{ csrf() }}
+    <input name="reason" class="form-control form-control-sm" placeholder="Reason (e.g. customer returned the laptop, wrong entry)" required>
+    <button class="btn btn-sm btn-outline-danger text-nowrap">Void sale</button>
+  </form>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}
